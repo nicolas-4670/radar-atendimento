@@ -1,0 +1,66 @@
+[
+ {
+  "motivo": "reacao_adversa",
+  "rx": "enjoo|manchas vermelhas|inchad|queima[cç]|ardendo|coceira|bolinhas no rosto|pele ficou vermelha|continua ardendo"
+ },
+ {
+  "motivo": "avaria",
+  "rx": "vazando|vazou|quebrad|trincad|amassad|arranhad|riscad|lacre violado|veio aberto|caixa veio aberta|rachada|tampa quebrada|descascando"
+ },
+ {
+  "motivo": "erro_personalizacao",
+  "rx": "personaliza[cç][aã]o manchada|impress[aã]o .*(borrada|torta)|saiu (borrada|torta)|escrito errado|foto .*(veio errada|saiu borrada)|tinta escorreu"
+ },
+ {
+  "motivo": "prazo_personalizacao",
+  "rx": "quanto tempo (demora pra refazer|leva pra personalizar)|mudar as iniciais"
+ },
+ {
+  "motivo": "brinde_faltando",
+  "rx": "brinde|mimo"
+ },
+ {
+  "motivo": "item_faltante",
+  "rx": "faltou|faltando|incompleto|chegou s[oó] o|veio pela metade"
+ },
+ {
+  "motivo": "cobranca_duplicada",
+  "rx": "duas vezes (no cart|na minha conta|da minha conta)|cobrado de novo|saiu duas vezes|n[aã]o reconhe[cç]o|ressarcir"
+ },
+ {
+  "motivo": "pagamento_pendente",
+  "rx": "boleto foi pago|pix foi pago|aguardando pagamento|n[aã]o confirmou"
+ },
+ {
+  "motivo": "cancelamento",
+  "rx": "cancel|desisti|arrependi|sem querer duas vezes|n[aã]o chega a tempo"
+ },
+ {
+  "motivo": "troca_devolucao",
+  "rx": "trocar|devolver|n[aã]o era o que|tamanho errado|cor errada|modelo de celular errado|n[aã]o gostei do cheiro|cheiro some|n[aã]o fixa|fragr[aâ]ncia .*diferente|esperava mais|cheiro muito doce"
+ },
+ {
+  "motivo": "alterar_endereco",
+  "rx": "endere[cç]o|n[uú]mero da casa|vou viajar"
+ },
+ {
+  "motivo": "cupom_promocao",
+  "rx": "cupom|promo[cç][aã]o do site|frete gr[aá]tis|cashback"
+ },
+ {
+  "motivo": "atraso",
+  "rx": "prazo|atrasad|prometeram|estourado|parado em|n[aã]o chegou|at[eé] agora nada|presente"
+ },
+ {
+  "motivo": "rastreio",
+  "rx": "rastreio|status do pedido|cad[eê] meu pedido|onde est[aá]|em tr[aâ]nsito|consegue ver"
+ },
+ {
+  "motivo": "duvida_produto",
+  "rx": "validade|vegano|gravidez|pele oleosa|qu[ií]mica|diferen[cç]a entre|quantas vezes|f[oó]rmula|queda|indu[cç][aã]o|espa[cç]o para|durabilidade|material do"
+ },
+ {
+  "motivo": "elogio",
+  "rx": "agradecer|amei|perfeito|maravilha, chegou"
+ }
+]

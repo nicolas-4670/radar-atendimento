@@ -1,0 +1,1 @@
+{ "name": "radar-atendimento", "version": "1.0.0", "private": true, "description": "Radar de Atendimento + Agente de triagem (Desafio AI-First Gogroup)", "engines": { "node": ">=18" } }

@@ -1,0 +1,6 @@
+# Dados brutos têm CPF/telefone (mesmo sintéticos): não vão para o repositório público.
+data/
+.env
+.vercel
+node_modules
+__pycache__
