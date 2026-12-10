@@ -25,6 +25,7 @@
     <h1>Por que os clientes nos procuram — e quanto isso custa.</h1>
     <p>Cada contato lido pelo que o cliente escreveu, não pela tag do agente. Tudo recalculado aqui, sobre todas as conversas.</p>
     <div class="big-n"><span id="heroN" data-n="0" data-pre="R$ ">0</span><small>por mês em atendimento</small></div>
+    <p class="mut" id="base" style="margin-top:16px"></p>
     <div class="cta"><a class="btn p" href="#sec-rank">Ver prioridades ↓</a><a class="btn" href="#/agente">Abrir o agente →</a><a class="btn" href="#/simulador">Simular impacto →</a></div>
   </div>
 
@@ -63,9 +64,9 @@
     <div class="work">
       <div class="card fila" id="fila"></div>
       <div class="card" id="det">
-        <h3>Triagem</h3><p class="sub" style="margin:6px 0 12px">Escolha um contato da fila ou cole uma mensagem.</p>
+        <h3>Triagem</h3><p class="sub" style="margin:6px 0 12px">Escolha um contato da fila, ou escreva/cole uma mensagem: o agente reanalisa enquanto você digita.</p>
         <textarea id="msg" placeholder="Cole aqui a mensagem do cliente…"></textarea>
-        <div style="margin-top:10px"><button class="btn p" onclick="rodar()">Triar com o agente</button> <span class="mut" id="ctxlbl"></span></div>
+        <div style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn" onclick="novaMsg()">✎ Testar outra mensagem</button> <span class="mut" id="ctxlbl">A triagem acontece sozinha ao selecionar ou digitar.</span></div>
         <div id="out"><div class="dica">Selecione um contato à esquerda ✨</div></div>
       </div>
     </div>
@@ -96,16 +97,17 @@
 <!-- Gaveta: dados e parâmetros -->
 <div id="veil"></div>
 <aside id="drawer">
+  <button id="fechar" onclick="document.body.classList.remove('cfg')" aria-label="Fechar">✕</button>
   <div class="eyebrow">Dados e parâmetros</div><h3>Recalcular o radar</h3>
-  <p class="sub" id="fonte" style="margin-bottom:14px"></p>
+  <div class="box" id="uso" style="margin:14px 0"><b id="usoN"></b><div class="mut" id="fonte"></div><div class="mut" id="tempo"></div></div>
   <div id="params" class="pg"></div>
   <div style="margin:16px 0;display:flex;gap:8px;flex-wrap:wrap">
-    <button class="btn p" onclick="recalcular()">Recalcular</button>
+    <button class="btn p" onclick="recalcular(true)">Recalcular</button>
     <label class="btn">📁 Enviar CSVs<input type="file" id="up" multiple accept=".csv" hidden></label>
-    <button class="btn" onclick="usarPadrao()">Dados originais</button></div>
-  <p class="mut">Envie conversas.csv, mensagens.csv e pedidos.csv juntos. O processamento é local: nada sai do seu computador.</p>
-  <p class="mut" id="tempo"></p>
+    <button class="btn" onclick="usarPadrao(true)">↺ Restaurar originais</button></div>
+  <p class="mut"><b>Enviar CSVs:</b> selecione conversas.csv, mensagens.csv e pedidos.csv juntos (processamento local, nada sai do seu computador).<br><b>Restaurar originais:</b> volta aos arquivos do desafio e aos parâmetros padrão.<br>Se enviar uma exportação completa (não amostrada), ajuste o fator da amostra para 1.</p>
 </aside>
+<div id="toast"></div>
 
 <script src="triagem.js"></script><script src="motor.js"></script><script src="app.js"></script>
 </body>

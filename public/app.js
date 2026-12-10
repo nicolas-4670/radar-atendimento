@@ -2,7 +2,7 @@
  * app.js — interface: rotas (#/radar, #/agente), animações, renderização e ligação com motor.js/triagem.js.
  * Toda a regra de negócio vive em motor.js (números) e triagem.js (decisão do agente); aqui só se desenha.
  */
-let D, RAW, REGRAS, ACOES, ordem = "score", filtro = "todos", sel = null, ctxAtual = {}, FQ = [], pagina = 1;
+let ORIGEM = "originais", tmr, D, RAW, REGRAS, ACOES, ordem = "score", filtro = "todos", sel = null, ctxAtual = {}, FQ = [], pagina = 1;
 const R$ = v => "R$ " + Math.round(v).toLocaleString("pt-BR");
 const N = v => Math.round(v).toLocaleString("pt-BR");
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -46,13 +46,16 @@ async function init() {
   [REGRAS, ACOES] = await Promise.all(["regras.json", "acoes.json"].map(f => fetch(f).then(r => r.json())));
   Object.entries(ACOES).forEach(([k, a]) => ROT[k] = a.rotulo);
   $("params").innerHTML = CAMPOS.map(([p, l]) => `<label>${l}<input data-p="${p}" type="number" step="any" value="${get(Motor.PARAMS, p)}"></label>`).join("");
-  $("up").onchange = enviarCSV; $("busca").oninput = () => { pagina = 1; fila(); }; $("sl").oninput = () => D && atualizaEvit();
+  $("up").onchange = enviarCSV; $("busca").oninput = () => { pagina = 1; fila(); }; $("msg").oninput = () => { clearTimeout(tmr); tmr = setTimeout(rodar, 700); }; $("sl").oninput = () => D && atualizaEvit();
   await usarPadrao(); ir();
 }
 const prep = (a, b, c) => ({ conv: Motor.parseCSV(a), msgs: Motor.parseCSV(b).map(m => ({ ...m, texto: Triagem.mascarar(m.texto) })), peds: Motor.parseCSV(c) });
-async function usarPadrao() {
+function aviso(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove("on"), 2600); }
+async function usarPadrao(manual) {   // volta aos CSVs do desafio; se pedido pelo botão, também aos parâmetros padrão
+  if (manual) document.querySelectorAll("[data-p]").forEach(i => i.value = get(Motor.PARAMS, i.dataset.p));
   const t = await Promise.all(["conversas", "mensagens", "pedidos"].map(f => fetch("dados/" + f + ".csv").then(r => r.text())));
-  RAW = prep(...t); $("fonte").textContent = "Fonte: dados originais do desafio."; recalcular();
+  RAW = prep(...t); ORIGEM = "originais"; recalcular();
+  if (manual) aviso("Dados e parâmetros originais restaurados ✔");
 }
 async function enviarCSV(ev) {   // aceita os 3 arquivos de uma vez; identifica pelo nome
   const f = [...ev.target.files], pega = n => f.find(x => x.name.toLowerCase().includes(n));
@@ -62,21 +65,25 @@ async function enviarCSV(ev) {   // aceita os 3 arquivos de uma vez; identifica 
   const falta = [[novo.conv, "conversation_id,canal,data_abertura,status"], [novo.msgs, "conversation_id,autor,timestamp,texto"], [novo.peds, "order_id,transportadora,uf"]]
     .find(([r, cols]) => !r.length || cols.split(",").some(k => !(k in r[0])));
   if (falta) return alert("Colunas esperadas: " + falta[1]);
-  RAW = novo; $("fonte").textContent = "Fonte: arquivos enviados por você."; recalcular();
+  RAW = novo; ORIGEM = "enviados"; recalcular(); aviso("Arquivos carregados e radar recalculado ✔");
 }
 function lerParams() {   // monta o objeto de parâmetros a partir da gaveta
   const P = JSON.parse(JSON.stringify(Motor.PARAMS));
   document.querySelectorAll("[data-p]").forEach(i => { const k = i.dataset.p.split("."), v = parseFloat(i.value); if (!isNaN(v)) { let o = P; k.slice(0, -1).forEach(x => o = o[x]); o[k.at(-1)] = v; } });
   return P;
 }
-function recalcular() {
+function recalcular(manual) {
   const t0 = performance.now();
   D = Motor.calcular(RAW.conv, RAW.msgs, RAW.peds, lerParams(), REGRAS, ACOES);
   $("tempo").textContent = `Recalculado em ${Math.round(performance.now() - t0)} ms · ${N(D.meta.conversas)} conversas · ${N(RAW.msgs.length)} mensagens · ${N(RAW.peds.length)} pedidos`;
   $("periodo").textContent = D.meta.periodo;
   const h = $("heroN"); h.dataset.n = Math.round(D.meta.custo_mes); h.classList.remove("done"); h.textContent = "R$ 0";
   kpis(); top3(); insights(); montaSim(); ordenacao(); rank(); cortes(); evitaveis(); montaFila(); obs();
-  if (document.body.classList.contains("cfg")) document.body.classList.remove("cfg");
+  const tot = `${N(D.meta.conversas)} conversas · ${N(RAW.msgs.length)} mensagens · ${N(RAW.peds.length)} pedidos`;
+  $("usoN").textContent = "Em uso agora: " + tot;
+  $("fonte").textContent = ORIGEM === "originais" ? "Fonte: arquivos originais do desafio (amostra de 1 em cada 3 clientes, escalada ×" + D.meta.amostra + ")." : "Fonte: arquivos enviados por você.";
+  $("base").textContent = "Base: " + tot + " — lidas por inteiro, nenhuma linha descartada.";
+  if (manual) aviso("Radar recalculado ✔");
 }
 
 /* ================= PÁGINA 1: Radar ================= */
@@ -217,6 +224,10 @@ function fila() {
       <small>${esc(c.canal)} · ${esc(c.marca)} · ${esc(Triagem.mascarar(c.textos[0] || "(cliente não escreveu)").slice(0, 70))}</small></div>`).join("") +
     (L.length > pagina * 50 ? `<button class="btn" onclick="pagina++;fila()">Mostrar mais</button>` : "");
 }
+function novaMsg() {   // limpa seleção e contexto do pedido para testar um texto novo
+  sel = null; ctxAtual = {}; $("msg").value = ""; $("msg").focus(); $("ctxlbl").textContent = "Mensagem avulsa (sem dados de pedido).";
+  $("out").innerHTML = `<div class="dica">Escreva ou cole uma mensagem acima ✨</div>`; fila();
+}
 function abrir(id) {
   const c = D.contatos.find(x => x.id === id); sel = id; ctxAtual = ctxDe(c);
   $("msg").value = textoUtil(c) || c.textos.join("\n");
@@ -224,7 +235,7 @@ function abrir(id) {
   fila(); rodar();
 }
 async function rodar() {
-  const texto = $("msg").value.trim(); if (!texto) return;
+  const texto = $("msg").value.trim(); if (texto.length < 4) return;
   $("out").innerHTML = `<p class="mut" style="padding:16px 0">Agente analisando…</p>`;
   let r;
   try {
@@ -247,7 +258,8 @@ function mostrar(r) {   // cada bloco entra em sequência (--i) para não sobrec
     <div class="box" style="--i:3"><textarea id="resp">${esc(r.resposta)}</textarea>
       <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn g" onclick="acaoSim('${r.autonomia}')">${r.autonomia === "auto" ? "Enviar automaticamente (simulado)" : r.autonomia === "aprovacao" ? "Aprovar e enviar (simulado)" : "Assumir e enviar (simulado)"}</button>
-        <button class="btn" onclick="navigator.clipboard.writeText($('resp').value)">Copiar</button></div></div>
+        <button class="btn" onclick="navigator.clipboard.writeText($('resp').value)">Copiar</button>
+        <button class="btn" onclick="rodar()">↻ Gerar outra resposta</button></div></div>
     <p class="mut">🔒 Texto enviado ao modelo já mascarado: ${esc(r.mensagem_mascarada)}</p><div id="ok"></div>`;
 }
 function acaoSim(a) { $("ok").innerHTML = `<div class="box" style="border-color:var(--ok)">✔ Ação registrada (simulação). ${a === "humano" ? "Caso encaminhado à responsável técnica com prazo de 24h." : "Cliente notificado."}</div>`; }

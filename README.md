@@ -18,14 +18,14 @@ sistema faz sozinho e o que precisa de uma pessoa, e redige a resposta.
 
 ## Três páginas (menu minimalista)
 - **Radar** (`#/radar`): números, **os três pontos do período com o que fazer** (reação adversa sempre entra; os outros dois são os de maior custo evitável, calculados dos dados), alertas de qualidade, ranking de motivos, cortes e contatos evitáveis.
-- **Agente** (`#/agente`): fila das 4.000 conversas e triagem com resposta redigida.
+- **Agente** (`#/agente`): fila das 4.000 conversas; a triagem roda ao selecionar um contato e reanalisa enquanto você digita ("Testar outra mensagem" limpa o contexto do pedido; "Gerar outra resposta" pede nova redação).
 - **Simulador** (`#/simulador`): seis alavancas (aviso proativo, corredor logístico, autoatendimento, FAQ, expedição, cobrança/cupom) sem dupla contagem; metas editáveis ou cenários Conservador/Base/Ambicioso. Mostra economia por mês e ano, contatos e reclamações públicas evitados. As bases vêm dos dados; **as metas são hipóteses** e o custo de implementar não está incluído.
 
 ## Recalcular tudo (motor.js)
 O painel **não depende de números pré-calculados**: `public/motor.js` lê os CSVs completos (`public/dados/`, 4.000 conversas,
 14.559 mensagens, 3.237 pedidos, com CPF/telefone mascarados) e refaz classificação, custos, SLA, recontato, qualidade
 da tag e cortes em ~0,1 s no navegador. Em "⚙️ Dados e parâmetros" dá para editar custos, SLAs, fator da amostra,
-volumes faturados e pesos do score, ou **enviar novos CSVs** (processados localmente, nada sai do computador).
+volumes faturados e pesos do score, ou **enviar novos CSVs** ("Restaurar originais" volta aos arquivos e aos parâmetros do desafio; com uma exportação completa, use fator da amostra = 1) (processados localmente, nada sai do computador).
 `node tests/paridade.js` confere que o motor JS reproduz a análise de referência em Python (`scripts/build_data.py`).
 A fila do agente cobre as 4.000 conversas, com busca e filtro por autonomia.
 
