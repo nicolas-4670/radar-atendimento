@@ -14,11 +14,15 @@
   const FILLER = /^(ok|certo|obrigad|t[aá] bom|e se n[aã]o chegar|mando foto|segue a foto|isso [eé] um desrespeito|preciso de uma resposta|vou abrir|v[aã]o mandar|quero o brinde)/i;
 
   // Primeiro motivo cujo regex casa (a ordem do regras.json é a prioridade: segurança antes de tudo).
+  const CACHE = new WeakMap(); // compila cada regex uma única vez (4.000 conversas = muitas chamadas)
   function classificar(texto, regras) {
+    let rx = CACHE.get(regras);
+    if (!rx) { rx = regras.map(r => [r.motivo, new RegExp(r.rx, "i")]); CACHE.set(regras, rx); }
     const t = String(texto || "").toLowerCase();
-    for (const r of regras) if (new RegExp(r.rx, "i").test(t)) return r.motivo;
+    for (const [m, re] of rx) if (re.test(t)) return m;
     return "outros";
   }
+  const ehFiller = t => FILLER.test(String(t).trim());
 
   // Uma conversa pode ter 2 assuntos ("Ah, e também...") -> devolve todos, em ordem.
   function motivosDoTexto(texto, regras) {
@@ -62,6 +66,6 @@
              politica: base.politica, evitavel: base.evitavel, alertas };
   }
 
-  const api = { mascarar, classificar, motivosDoTexto, triar };
+  const api = { mascarar, classificar, ehFiller, motivosDoTexto, triar };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Triagem = api;
 })(typeof window !== "undefined" ? window : globalThis);

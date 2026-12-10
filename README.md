@@ -8,12 +8,26 @@ sistema faz sozinho e o que precisa de uma pessoa, e redige a resposta.
 |---|---|
 | Custo de atendimento | ≈ R$ 36 mil/mês (≈ R$ 108 mil em 90 dias) |
 | Maior motivo em custo | Atraso (R$ 9,0 mil/mês) + Rastreio (R$ 4,5 mil/mês): **38% do custo é "cadê meu pedido"** |
-| Transportadora | **Rota Express: 77 contatos de atraso/rastreio por 100 pedidos vs ~24 nas outras** (3x) |
+| Foco logístico | **Rota Express no Nordeste (PB, PE, RN, CE, BA): 107 contatos de atraso/rastreio por 100 pedidos** vs mediana de ~21. A mesma Rota Express fora do Nordeste (23) e as outras transportadoras no Nordeste (24 a 30) estão normais: o problema é o cruzamento, não a transportadora nem a região isoladamente. Excesso ≈ 1.840 contatos/90 dias |
+| Taxa de contato | ≈ 5,1 contatos por 100 pedidos faturados na Gocase e 8,8 na GoBeauté |
 | Segurança | 34 reações adversas (≈102 reais), **nenhuma com tag própria**, 12 pendentes/reabertas; política exige registro em 24h |
 | Conversas fantasma | 11,5% (459) só têm o bot; em 151 o agente ainda colocou tag |
 | Qualidade da tag | só 69,1% batem com o texto; 76 "Elogio" eram reclamações |
 | Recontato | 20,1% das conversas repetem assunto = ≈ R$ 28 mil em 90 dias |
 | Reclame Aqui | 10% das conversas, ~47% do custo (R$ 42 cada); líder: atraso (127) |
+
+## Três páginas (menu minimalista)
+- **Radar** (`#/radar`): números, **os três pontos do período com o que fazer** (reação adversa sempre entra; os outros dois são os de maior custo evitável, calculados dos dados), alertas de qualidade, ranking de motivos, cortes e contatos evitáveis.
+- **Agente** (`#/agente`): fila das 4.000 conversas e triagem com resposta redigida.
+- **Simulador** (`#/simulador`): seis alavancas (aviso proativo, corredor logístico, autoatendimento, FAQ, expedição, cobrança/cupom) sem dupla contagem; metas editáveis ou cenários Conservador/Base/Ambicioso. Mostra economia por mês e ano, contatos e reclamações públicas evitados. As bases vêm dos dados; **as metas são hipóteses** e o custo de implementar não está incluído.
+
+## Recalcular tudo (motor.js)
+O painel **não depende de números pré-calculados**: `public/motor.js` lê os CSVs completos (`public/dados/`, 4.000 conversas,
+14.559 mensagens, 3.237 pedidos, com CPF/telefone mascarados) e refaz classificação, custos, SLA, recontato, qualidade
+da tag e cortes em ~0,1 s no navegador. Em "⚙️ Dados e parâmetros" dá para editar custos, SLAs, fator da amostra,
+volumes faturados e pesos do score, ou **enviar novos CSVs** (processados localmente, nada sai do computador).
+`node tests/paridade.js` confere que o motor JS reproduz a análise de referência em Python (`scripts/build_data.py`).
+A fila do agente cobre as 4.000 conversas, com busca e filtro por autonomia.
 
 ## Como o motivo "real" é calculado
 `scripts/classificador.py` lê **o texto do cliente** (não a tag) com ~16 regras ordenadas por prioridade
@@ -50,20 +64,24 @@ Modificadores de urgência: recontato (+1), Reclame Aqui (+1), pedido ≥ R$ 250
 Alertas de coerência: relato de avaria com pedido ainda "em trânsito", janela de alteração de endereço fechada etc.
 
 ## Limitações e suposições (transparência)
-- Dados sintéticos; a amostra é 1/3 dos clientes, por isso os valores são multiplicados por 3.
+- Dados sintéticos; a amostra é 1/3 dos clientes, por isso os valores são multiplicados por 3 (parâmetro editável).
 - Alteração de endereço: tratei `em_separacao` como "janela crítica" (a política diz *antes* da separação); validar com a operação.
 - Não há data de recebimento nos dados: as janelas de 7 e 30 dias das políticas não são verificadas automaticamente.
 - Conversas sem texto útil (1.446) ficam fora do ranking; a tag manual não foi usada para "adivinhar" o motivo.
+- Verifiquei se agentes encerravam só com a frase padrão "Obrigada pelo contato!": são apenas 15 conversas (0,4%), então não virou achado.
+- O foco logístico (transportadora×UF) usa pares com ≥ 40 pedidos e taxa > 3x a mediana; é um critério ajustável no código.
 - Pesos do score e % de eliminação são hipóteses ajustáveis. Ações são **simuladas** (sem integração real com ERP/gateway).
 - Custo do Reclame Aqui já inclui impacto reputacional estimado (parametros.md): não somei de novo.
 
 ## Estrutura
 ```
 api/agente.js          agente (serverless, Groq)
-public/index.html      painel + fila + agente (HTML/JS puro, sem build)
+public/index.html      shell das 2 páginas (#/radar e #/agente)  public/app.js interface  public/estilo.css tema azul-marinho
 public/triagem.js      máscara de PII, classificação, urgência, autonomia (browser + Node)
 public/regras.json     regras de motivo (geradas do Python)   public/acoes.json  ações/políticas por motivo
-public/data.json       números do painel (gerado)             scripts/classificador.py, build_data.py  análise
+public/motor.js        recalcula o radar inteiro (browser + Node)   public/dados/  CSVs completos, PII mascarada
+public/data.json       saída da análise de referência (Python)       scripts/classificador.py, build_data.py  referência
+tests/paridade.js      motor JS == Python
 ```
 
 ## Rodar e publicar
